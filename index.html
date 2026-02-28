@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DesignDNA — Vocational Assessment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Suisse+Intl:wght@300;400&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,300;0,400;1,300;1,400&family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:wght@200;300;400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* ═══════════════════════════════════════════
+   DESIGN SYSTEM
+   Dieter Rams: "Good design is as little design as possible"
+   
+   Palette: ONE colour only — ink on paper.
+   No hue. No gradient. No shadow colour.
+   Depth comes from weight, spacing, rule lines.
+   Motion comes from the canvas. Nothing else moves.
+═══════════════════════════════════════════ */
+:root {
+  /* Monochrome only */
+  --paper:     #F2F0EB;
+  --paper-2:   #ECEAE4;
+  --ink:       #111111;
+  --ink-60:    rgba(17,17,17,0.60);
+  --ink-25:    rgba(17,17,17,0.25);
+  --ink-10:    rgba(17,17,17,0.10);
+  --ink-05:    rgba(17,17,17,0.05);
+  --white:     #FFFFFF;
+
+  /* Typography */
+  --serif:  'Cormorant', Georgia, serif;
+  --sans:   'IBM Plex Sans', system-ui, sans-serif;
+  --mono:   'IBM Plex Mono', 'Courier New', monospace;
+
+  /* Spacing scale */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px;
+  --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --s9: 96px; --s10: 128px;
+
+  /* Easing */
+  --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* ── Reset ── */
+*, *::before, *::after {
+  margin: 0; padding: 0;
+  box-sizing: border-box;
+  cursor: none !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+html, body {
+  width: 100%; min-height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-weight: 300;
+  overflow-x: hidden;
+}
+
+/* ── Canvas background — sits behind everything ── */
+#bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════════
+   CURSOR — Minimal crosshair
+═══════════════════════════════════════════ */
+#cursor {
+  position: fixed;
+  top: 0; left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+#cursor-h, #cursor-v {
+  position: absolute;
+  background: var(--ink);
+  transform-origin: center;
+  transition: transform 0.15s var(--ease-out),
+              opacity  0.15s var(--ease-out);
+}
+#cursor-h {
+  width: 20px; height: 1px;
+  top: 0; left: -10px;
+}
+#cursor-v {
+  width: 1px; height: 20px;
+  top: -10px; left: 0;
+}
+body.hovering #cursor-h,
+body.hovering #cursor-v { transform: scale(0.5); }
+body.clicking #cursor-h { transform: scaleX(1.8); }
+body.clicking #cursor-v { transform: scaleY(1.8); }
+
+/* ═══════════════════════════════════════════
+   SCREENS
+═══════════════════════════════════════════ */
+.screen {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+}
+.screen.hidden { display: none !important; }
+
+/* ═══════════════════════════════════════════
+   LANDING
+═══════════════════════════════════════════ */
+#s-land {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100vh;
+}
+
+/* ── Header ── */
+.land-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: var(--s7) var(--s8);
+  border-bottom: 1px solid var(--ink-10);
+}
+.land-wordmark {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.20em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.land-tagline {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 300;
+  letter-spacing: 0.12em;
+  color: var(--ink-60);
+  text-transform: uppercase;
+}
+
+/* ── Hero ── */
+.land-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--ink-10);
+}
+.land-hero-left {
+  padding: var(--s9) var(--s8) var(--s8);
+  border-right: 1px solid var(--ink-10);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.land-hero-right {
+  padding: var(--s9) var(--s8) var(--s8);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--s8);
+}
+
+.hero-title {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(56px, 7vw, 104px);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.hero-title em {
+  font-style: italic;
+  font-weight: 300;
+  color: var(--ink-60);
+}
+
+.hero-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+.hero-desc {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 300;
+  line-height: 1.85;
+  color: var(--ink-60);
+  max-width: 380px;
+}
+
+/* ── CTA ── */
+.start-btn {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--ink);
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink);
+  width: fit-content;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.2s var(--ease-out),
+              color     0.2s var(--ease-out);
+}
+.start-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: translateX(-101%);
+  transition: transform 0.3s var(--ease-out);
+}
+.start-btn:hover::before { transform: translateX(0); }
+.start-btn:hover { color: var(--paper); }
+.start-btn-label {
+  padding: 14px 28px 14px 20px;
+  position: relative; z-index: 1;
+}
+.start-btn-arrow {
+  padding: 14px 18px;
+  border-left: 1px solid var(--ink);
+  position: relative; z-index: 1;
+  transition: border-color 0.2s;
+  display: flex; align-items: center;
+}
+.start-btn:hover .start-btn-arrow { border-color: rgba(255,255,255,0.2); }
+
+/* ── Right column ── */
+.principles-list {
+  list-style: none;
+  border-top: 1px solid var(--ink-10);
+}
+.principle-item {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: var(--s5);
+  padding: var(--s5) 0;
+  border-bottom: 1px solid var(--ink-10);
+  align-items: baseline;
+}
+.principle-n {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-25);
+  letter-spacing: 0.05em;
+}
+.principle-body {}
+.principle-title {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.principle-text {
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 300;
+  color: var(--ink-60);
+  line-height: 1.65;
+}
+
+/* ── Footer bar ── */
+.land-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--s5) var(--s8);
+  border-top: 1px solid var(--ink-10);
+}
+.stats-row {
+  display: flex;
+  gap: 0;
+}
+.stat-cell {
+  padding: 0 var(--s6) 0 0;
+  margin-right: var(--s6);
+  border-right: 1px solid var(--ink-10);
+}
+.stat-cell:last-child { border-right: none; margin-right: 0; padding-right: 0; }
+.stat-n {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.stat-l {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-60);
+  margin-top: 2px;
+}
+.fields-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+  max-width: 440px;
+}
+.field-chip {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--ink-60);
+  border: 1px solid var(--ink-10);
+  padding: 4px 10px;
+  transition: color 0.15s, border-color 0.15s;
+}
+.field-chip:hover { color: var(--ink); border-color: var(--ink-25); }
+
+/* entrance animation */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.land-header   { animation: fadeUp 0.6s 0.05s var(--ease-out) both; }
+.land-hero-left{ animation: fadeUp 0.6s 0.12s var(--ease-out) both; }
+.land-hero-right{ animation: fadeUp 0.6s 0.20s var(--ease-out) both; }
+.land-footer   { animation: fadeUp 0.6s 0.28s var(--ease-out) both; }
+
+/* ═══════════════════════════════════════════
+   PROGRESS BAR
+═══════════════════════════════════════════ */
+.prog-rail {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 500;
+  background: var(--paper);
+  border-bottom: 1px solid var(--ink-10);
+  display: grid;
+  grid-template-columns: 160px 1fr 80px;
+  align-items: center;
+  padding: 0 var(--s8);
+  height: 48px;
+  backdrop-filter: blur(8px);
+}
+.prog-brand {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-60);
+}
+.prog-track {
+  position: relative;
+  height: 1px;
+  background: var(--ink-10);
+}
+.prog-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  background: var(--ink);
+  width: 0%;
+  transition: width 0.5s var(--ease-out);
+}
+/* the travelling dot */
+.prog-fill::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: -2.5px;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.prog-num {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 300;
+  letter-spacing: 0.08em;
+  color: var(--ink-60);
+  text-align: right;
+}
+
+/* ═══════════════════════════════════════════
+   QUIZ SCREEN
+═══════════════════════════════════════════ */
+#s-quiz {
+  padding-top: 48px; /* prog-rail height */
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: 100vh;
+}
+
+/* Sidebar */
+.q-sidebar {
+  border-right: 1px solid var(--ink-10);
+  padding: var(--s8) var(--s7);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: sticky;
+  top: 48px;
+  height: calc(100vh - 48px);
+}
+.sidebar-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-25);
+  margin-bottom: var(--s5);
+}
+.dim-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.dim-item {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 300;
+  color: var(--ink-25);
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ink-05);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: color 0.3s;
+}
+.dim-item.active { color: var(--ink); font-weight: 400; }
+.dim-item.done   { color: var(--ink-60); }
+.dim-pip {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  flex-shrink: 0;
+  transition: background 0.3s;
+}
+.dim-item.active .dim-pip { background: var(--ink); }
+.dim-item.done   .dim-pip { background: var(--ink-60); border-color: var(--ink-60); }
+
+.sidebar-quote {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-25);
+  padding-top: var(--s6);
+  border-top: 1px solid var(--ink-10);
+}
+.sidebar-quote cite {
+  display: block;
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-25);
+  margin-top: var(--s4);
+}
+
+/* Q Area */
+.q-area {
+  padding: var(--s8) var(--s9);
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 48px);
+}
+
+@keyframes qEnter {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.q-inner { animation: qEnter 0.35s var(--ease-out); flex: 1; display: flex; flex-direction: column; }
+
+.q-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  margin-bottom: var(--s6);
+}
+.q-sec-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-25);
+}
+.q-rule { flex: 1; height: 1px; background: var(--ink-10); }
+.q-counter {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 300;
+  color: var(--ink-25);
+  letter-spacing: 0.08em;
+}
+
+.q-text {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(26px, 3.2vw, 44px);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin-bottom: var(--s4);
+  max-width: 680px;
+}
+.q-sub {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 1.75;
+  color: var(--ink-60);
+  margin-bottom: var(--s7);
+  max-width: 520px;
+}
+
+/* ── Option rows (choice) ── */
+.opt-list {
+  border-top: 1px solid var(--ink-10);
+  margin-bottom: auto;
+}
+.opt-item {
+  display: grid;
+  grid-template-columns: 36px 1fr 18px;
+  gap: 0;
+  align-items: center;
+  padding: var(--s5) 0;
+  border-bottom: 1px solid var(--ink-10);
+  position: relative;
+  transition: background 0.12s;
+}
+/* full-bleed hover */
+.opt-item::before {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0;
+  left: calc(-1 * var(--s9));
+  right: calc(-1 * var(--s9));
+  background: var(--ink-05);
+  opacity: 0;
+  transition: opacity 0.12s;
+  pointer-events: none;
+}
+.opt-item:hover::before { opacity: 1; }
+.opt-item.sel::before   { opacity: 1; background: var(--ink-05); }
+
+.opt-key {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 300;
+  color: var(--ink-25);
+  letter-spacing: 0.05em;
+  position: relative; z-index: 1;
+}
+.opt-body {
+  position: relative; z-index: 1;
+  padding-right: var(--s5);
+}
+.opt-label {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 300;
+  color: var(--ink);
+  margin-bottom: 2px;
+  transition: font-weight 0.12s;
+}
+.opt-item.sel .opt-label { font-weight: 400; }
+.opt-desc {
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 300;
+  color: var(--ink-60);
+  line-height: 1.5;
+}
+.opt-box {
+  width: 14px; height: 14px;
+  border: 1px solid var(--ink-25);
+  position: relative; z-index: 1;
+  flex-shrink: 0;
+  transition: border-color 0.12s, background 0.12s;
+}
+.opt-item.sel .opt-box { background: var(--ink); border-color: var(--ink); }
+.opt-box::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  width: 4px; height: 4px;
+  background: var(--paper);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.opt-item.sel .opt-box::after { opacity: 1; }
+
+/* ── Image grid (igrid) ── */
+.igrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--ink-10);
+  border: 1px solid var(--ink-10);
+  margin-bottom: auto;
+}
+.ig-cell {
+  background: var(--paper);
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  position: relative;
+  transition: background 0.12s;
+}
+.ig-cell:hover { background: var(--ink-05); }
+.ig-cell.sel   { background: var(--ink-05); }
+.ig-glyph {
+  font-family: var(--mono);
+  font-size: 22px;
+  color: var(--ink-60);
+  line-height: 1;
+  transition: color 0.12s;
+}
+.ig-cell.sel .ig-glyph { color: var(--ink); }
+.ig-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--ink-60);
+  text-align: center;
+  padding: 0 var(--s3);
+  transition: color 0.12s;
+}
+.ig-cell.sel .ig-label { color: var(--ink); }
+.ig-dot {
+  position: absolute;
+  top: 10px; right: 10px;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.ig-cell.sel .ig-dot { opacity: 1; }
+
+/* ── Slider ── */
+.sl-block { margin-bottom: auto; }
+.sl-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 300;
+  letter-spacing: 0.10em;
+  color: var(--ink-60);
+  text-transform: uppercase;
+  margin-bottom: var(--s5);
+}
+input[type=range] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 1px;
+  background: var(--ink-25);
+  outline: none;
+  display: block;
+  margin: var(--s5) 0;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 3px solid var(--paper);
+  box-shadow: 0 0 0 1px var(--ink);
+  transition: transform 0.15s var(--ease-out);
+}
+input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
+.sl-readout {
+  margin-top: var(--s7);
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+}
+.sl-value {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: 80px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.sl-max {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-25);
+}
+
+/* ── Nav ── */
+.q-nav {
+  margin-top: var(--s8);
+  padding-top: var(--s6);
+  border-top: 1px solid var(--ink-10);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.btn-back {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 300;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-25);
+  background: none;
+  border: none;
+  padding: 8px 0;
+  transition: color 0.15s;
+}
+.btn-back:hover { color: var(--ink-60); }
+.btn-next {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--ink);
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  opacity: 0.2;
+  pointer-events: none;
+  position: relative;
+  overflow: hidden;
+  transition: opacity 0.2s, color 0.2s;
+}
+.btn-next::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: var(--ink);
+  transform: translateX(-101%);
+  transition: transform 0.28s var(--ease-out);
+}
+.btn-next.on { opacity: 1; pointer-events: all; }
+.btn-next.on:hover::before { transform: translateX(0); }
+.btn-next.on:hover { color: var(--paper); }
+.btn-next-label {
+  padding: 12px 24px 12px 18px;
+  position: relative; z-index: 1;
+}
+.btn-next-arrow {
+  padding: 12px 15px;
+  border-left: 1px solid currentColor;
+  position: relative; z-index: 1;
+  display: flex; align-items: center;
+}
+
+/* ═══════════════════════════════════════════
+   LOADING SCREEN
+═══════════════════════════════════════════ */
+#s-load {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+}
+.load-card {
+  width: 100%;
+  max-width: 480px;
+  padding: var(--s8);
+  border: 1px solid var(--ink-10);
+}
+.load-eyebrow {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-25);
+  margin-bottom: var(--s7);
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.load-spinner {
+  width: 10px; height: 10px;
+  border: 1px solid var(--ink-25);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.load-title {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: 42px;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--ink);
+  margin-bottom: var(--s7);
+}
+.load-bar-wrap {
+  width: 100%;
+  height: 1px;
+  background: var(--ink-10);
+  margin-bottom: var(--s7);
+  position: relative;
+}
+.load-fill {
+  position: absolute;
+  left: 0; top: 0; height: 1px;
+  background: var(--ink);
+  width: 0%;
+  transition: width 0.25s var(--ease-out);
+}
+.load-fill::after {
+  content: '';
+  position: absolute;
+  right: -2.5px; top: -2px;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.stage-list { list-style: none; }
+.stage-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ink-05);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 300;
+  color: var(--ink-25);
+  transition: color 0.4s;
+}
+.stage-item.act  { color: var(--ink); }
+.stage-item.done { color: var(--ink-60); }
+.stage-pip {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  flex-shrink: 0;
+  transition: background 0.3s, border-color 0.3s;
+}
+.stage-item.act  .stage-pip { background: var(--ink); }
+.stage-item.done .stage-pip { background: var(--ink-60); border-color: var(--ink-60); }
+
+/* ═══════════════════════════════════════════
+   RESULTS SCREEN
+═══════════════════════════════════════════ */
+#s-res {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+/* Results header */
+.res-header {
+  border-bottom: 1px solid var(--ink-10);
+  padding: var(--s7) var(--s8);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.res-header-brand {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-60);
+}
+.res-header-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-25);
+}
+
+/* Results body */
+.res-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+/* Left panel — top result */
+.res-left {
+  border-right: 1px solid var(--ink-10);
+  padding: var(--s8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s7);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.res-eyebrow {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-25);
+}
+.res-field-name {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(36px, 4.5vw, 60px);
+  line-height: 1.0;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.res-pct-block {
+  border-top: 1px solid var(--ink-10);
+  padding-top: var(--s5);
+}
+.res-pct {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: 88px;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: var(--ink);
+}
+.res-pct-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-25);
+  margin-top: 4px;
+}
+.res-desc {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 300;
+  line-height: 1.8;
+  color: var(--ink-60);
+}
+.res-traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  background: var(--ink-10);
+  border: 1px solid var(--ink-10);
+}
+.trait-pill {
+  background: var(--paper);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--ink-60);
+  padding: 7px 13px;
+}
+
+/* Right panel */
+.res-right {
+  padding: var(--s8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s8);
+}
+.res-section-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-25);
+  margin-bottom: var(--s5);
+}
+
+/* Dimension bars */
+.bar-rows { display: flex; flex-direction: column; }
+.bar-row {
+  display: grid;
+  grid-template-columns: 150px 1fr 32px;
+  align-items: center;
+  gap: var(--s4);
+  padding: 11px 0;
+  border-bottom: 1px solid var(--ink-05);
+}
+.bar-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  color: var(--ink-60);
+  text-transform: uppercase;
+}
+.bar-track {
+  position: relative;
+  height: 1px;
+  background: var(--ink-10);
+}
+.bar-fill {
+  position: absolute;
+  left: 0; top: 0; height: 1px;
+  background: var(--ink);
+  width: 0%;
+  transition: width 1.4s var(--ease-out);
+}
+.bar-n {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 300;
+  color: var(--ink-25);
+  text-align: right;
+}
+
+/* Psych grid */
+.psych-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--ink-10);
+  border: 1px solid var(--ink-10);
+}
+.psych-cell {
+  background: var(--paper);
+  padding: var(--s6);
+}
+.psych-label {
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-25);
+  margin-bottom: var(--s3);
+}
+.psych-val {
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 300;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+/* Other matches */
+.of-rows { border-top: 1px solid var(--ink-10); }
+.of-row {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: var(--s4);
+  padding: 13px 0;
+  border-bottom: 1px solid var(--ink-10);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--ink);
+}
+.of-idx {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--ink-25);
+}
+.of-pct {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-60);
+}
+
+/* Footer */
+.res-footer {
+  border-top: 1px solid var(--ink-10);
+  padding: var(--s6) var(--s8);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dl-btn {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--ink);
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  position: relative;
+  overflow: hidden;
+  transition: color 0.25s;
+}
+.dl-btn::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: var(--ink);
+  transform: translateX(-101%);
+  transition: transform 0.3s var(--ease-out);
+}
+.dl-btn:hover::before { transform: translateX(0); }
+.dl-btn:hover { color: var(--paper); }
+.dl-label { padding: 13px 24px; position: relative; z-index: 1; }
+.dl-icon  { padding: 13px 16px; border-left: 1px solid currentColor; position: relative; z-index: 1; display: flex; align-items: center; }
+.re-btn {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 300;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-25);
+  background: none; border: none;
+  padding: 8px 0;
+  transition: color 0.15s;
+}
+.re-btn:hover { color: var(--ink-60); }
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  bottom: var(--s7);
+  left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 12px 24px;
+  z-index: 9000;
+  white-space: nowrap;
+  border: 1px solid var(--ink);
+  transition: transform 0.35s var(--ease-out);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ── Sound btn ── */
+.snd-btn {
+  position: fixed;
+  top: 13px; right: var(--s8);
+  z-index: 600;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-25);
+  background: none; border: none;
+  padding: 4px 0;
+  transition: color 0.15s;
+}
+.snd-btn:hover { color: var(--ink-60); }
+
+/* ── Particles ── */
+.px {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9997;
+  animation: pxf 0.55s var(--ease-out) forwards;
+}
+@keyframes pxf {
+  from { opacity: 0.5; transform: translate(0,0) scale(1); }
+  to   { opacity: 0;   transform: translate(var(--tx),var(--ty)) scale(0); }
+}
+
+/* ── Responsive ── */
+@media (max-width: 860px) {
+  .land-hero, .res-body { grid-template-columns: 1fr; }
+  .land-hero-left { border-right: none; border-bottom: 1px solid var(--ink-10); }
+  .land-footer { flex-direction: column; gap: var(--s6); align-items: flex-start; }
+  #s-quiz { grid-template-columns: 1fr; }
+  .q-sidebar { display: none; }
+  .q-area { padding: var(--s7) var(--s5); }
+  .res-left { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--ink-10); }
+  .prog-rail { padding: 0 var(--s5); grid-template-columns: 120px 1fr 60px; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+<div id="cursor"><div id="cursor-h"></div><div id="cursor-v"></div></div>
+<button class="snd-btn" id="sndBtn">Sound off</button>
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════════
+     LANDING
+══════════════════════════════════════════ -->
+<div id="s-land" class="screen">
+  <header class="land-header">
+    <span class="land-wordmark">DesignDNA</span>
+    <span class="land-tagline">Vocational Assessment</span>
+  </header>
+
+  <div class="land-hero">
+    <div class="land-hero-left">
+      <h1 class="hero-title">Find your<br><em>design</em><br>identity.</h1>
+      <div class="hero-meta">
+        <p class="hero-desc">A psychometrically-calibrated assessment mapping your perceptual patterns, cognitive style, and creative instincts to the design field where you will genuinely excel.</p>
+        <button class="start-btn" id="startBtn">
+          <span class="start-btn-label">Begin Assessment</span>
+          <span class="start-btn-arrow">&#8594;</span>
+        </button>
+      </div>
+    </div>
+    <div class="land-hero-right">
+      <ul class="principles-list">
+        <li class="principle-item">
+          <span class="principle-n">01</span>
+          <div class="principle-body">
+            <div class="principle-title">Psychometric methodology</div>
+            <div class="principle-text">Built on validated personality and aptitude frameworks used in design education counselling worldwide.</div>
+          </div>
+        </li>
+        <li class="principle-item">
+          <span class="principle-n">02</span>
+          <div class="principle-body">
+            <div class="principle-title">Perceptual intelligence</div>
+            <div class="principle-text">Measures how you see, process, and respond to visual stimuli — the true foundation of design aptitude.</div>
+          </div>
+        </li>
+        <li class="principle-item">
+          <span class="principle-n">03</span>
+          <div class="principle-body">
+            <div class="principle-title">Five dimensions</div>
+            <div class="principle-text">Perceptual style · Cognitive style · Creative aptitude · Personality profile · Technical aptitude.</div>
+          </div>
+        </li>
+        <li class="principle-item">
+          <span class="principle-n">04</span>
+          <div class="principle-body">
+            <div class="principle-title">Downloadable report</div>
+            <div class="principle-text">A PDF infographic with your complete profile, field compatibility scores, and study roadmap.</div>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <footer class="land-footer">
+    <div class="stats-row">
+      <div class="stat-cell"><div class="stat-n">25</div><div class="stat-l">Questions</div></div>
+      <div class="stat-cell"><div class="stat-n">12</div><div class="stat-l">Fields mapped</div></div>
+      <div class="stat-cell"><div class="stat-n">5</div><div class="stat-l">Dimensions</div></div>
+      <div class="stat-cell"><div class="stat-n">8</div><div class="stat-l">Minutes avg.</div></div>
+    </div>
+    <div class="fields-chips">
+      <span class="field-chip">UX / UI</span>
+      <span class="field-chip">Graphic</span>
+      <span class="field-chip">Industrial</span>
+      <span class="field-chip">Fashion</span>
+      <span class="field-chip">Interior</span>
+      <span class="field-chip">Motion</span>
+      <span class="field-chip">Brand Identity</span>
+      <span class="field-chip">Illustration</span>
+      <span class="field-chip">Architecture</span>
+      <span class="field-chip">Game</span>
+      <span class="field-chip">Typography</span>
+      <span class="field-chip">Service Design</span>
+    </div>
+  </footer>
+</div>
+
+<!-- ══════════════════════════════════════════
+     QUIZ
+══════════════════════════════════════════ -->
+<div id="s-quiz" class="screen hidden">
+  <div class="prog-rail">
+    <div class="prog-brand">DesignDNA</div>
+    <div class="prog-track"><div class="prog-fill" id="pFill"></div></div>
+    <div class="prog-num" id="pNum">0 / 25</div>
+  </div>
+
+  <div class="q-sidebar">
+    <div>
+      <div class="sidebar-label">Dimensions</div>
+      <ul class="dim-list">
+        <li class="dim-item" id="d0"><span class="dim-pip"></span>Perceptual Style</li>
+        <li class="dim-item" id="d1"><span class="dim-pip"></span>Cognitive Style</li>
+        <li class="dim-item" id="d2"><span class="dim-pip"></span>Creative Aptitude</li>
+        <li class="dim-item" id="d3"><span class="dim-pip"></span>Personality Profile</li>
+        <li class="dim-item" id="d4"><span class="dim-pip"></span>Technical Aptitude</li>
+      </ul>
+    </div>
+    <div class="sidebar-quote">
+      "Good design is as little design as possible."
+      <cite>— Dieter Rams</cite>
+    </div>
+  </div>
+
+  <div class="q-area" id="qArea"></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     LOADING
+══════════════════════════════════════════ -->
+<div id="s-load" class="screen hidden">
+  <div class="load-card">
+    <div class="load-eyebrow"><div class="load-spinner"></div>Processing response</div>
+    <div class="load-title">Analysing<br>your design<br>profile.</div>
+    <div class="load-bar-wrap"><div class="load-fill" id="lFill"></div></div>
+    <ul class="stage-list">
+      <li class="stage-item" id="st0"><span class="stage-pip"></span>Mapping perceptual patterns</li>
+      <li class="stage-item" id="st1"><span class="stage-pip"></span>Analysing cognitive style</li>
+      <li class="stage-item" id="st2"><span class="stage-pip"></span>Scoring creative aptitude</li>
+      <li class="stage-item" id="st3"><span class="stage-pip"></span>Profiling personality traits</li>
+      <li class="stage-item" id="st4"><span class="stage-pip"></span>Matching design fields</li>
+      <li class="stage-item" id="st5"><span class="stage-pip"></span>Generating report</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     RESULTS
+══════════════════════════════════════════ -->
+<div id="s-res" class="screen hidden">
+  <div class="res-header">
+    <span class="res-header-brand">DesignDNA</span>
+    <span class="res-header-label">Assessment Complete</span>
+  </div>
+
+  <div class="res-body">
+    <div class="res-left">
+      <div class="res-eyebrow">Primary field match</div>
+      <div class="res-field-name" id="rName"></div>
+      <div class="res-pct-block">
+        <div class="res-pct" id="rPct"></div>
+        <div class="res-pct-label">Compatibility score</div>
+      </div>
+      <p class="res-desc" id="rDesc"></p>
+      <div class="res-traits" id="rTraits"></div>
+    </div>
+
+    <div class="res-right">
+      <div>
+        <div class="res-section-label">Dimension Profile</div>
+        <div class="bar-rows" id="barRows"></div>
+      </div>
+      <div>
+        <div class="res-section-label">Psychometric Insights</div>
+        <div class="psych-grid" id="psychGrid"></div>
+      </div>
+      <div>
+        <div class="res-section-label">Secondary Matches</div>
+        <div class="of-rows" id="ofRows"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="res-footer">
+    <button class="dl-btn" id="dlBtn">
+      <span class="dl-label">Download Report</span>
+      <span class="dl-icon">&#8595;</span>
+    </button>
+    <button class="re-btn" id="reBtn">&#8617; Restart Assessment</button>
+  </footer>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   CANVAS BACKGROUND
+   Breathing geometric grid — monochrome, meditative
+═══════════════════════════════════════════════════ */
+(function () {
+  const canvas = document.getElementById('bg');
+  const ctx = canvas.getContext('2d');
+  let W, H, pts, t = 0;
+  const CELL = 72;
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    buildPts();
+  }
+
+  function buildPts() {
+    pts = [];
+    const cols = Math.ceil(W / CELL) + 2;
+    const rows = Math.ceil(H / CELL) + 2;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        pts.push({
+          bx: (c - 0.5) * CELL,
+          by: (r - 0.5) * CELL,
+          mx: (Math.random() - 0.5) * 8,
+          my: (Math.random() - 0.5) * 8,
+          ph: Math.random() * Math.PI * 2,
+          sp: 0.25 + Math.random() * 0.35,
+        });
+      }
+    }
+  }
+
+  function frame() {
+    t += 0.006;
+    ctx.clearRect(0, 0, W, H);
+    const cols = Math.ceil(W / CELL) + 2;
+    const rows = Math.ceil(H / CELL) + 2;
+
+    const pos = pts.map(p => ({
+      x: p.bx + p.mx * Math.sin(t * p.sp + p.ph),
+      y: p.by + p.my * Math.cos(t * p.sp + p.ph * 0.8),
+    }));
+
+    const lineAlpha = 0.055;
+    ctx.strokeStyle = `rgba(17,17,17,${lineAlpha})`;
+    ctx.lineWidth = 0.5;
+
+    // horizontal
+    for (let r = 0; r < rows; r++) {
+      ctx.beginPath();
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols + c;
+        if (i >= pos.length) break;
+        c === 0 ? ctx.moveTo(pos[i].x, pos[i].y) : ctx.lineTo(pos[i].x, pos[i].y);
+      }
+      ctx.stroke();
+    }
+    // vertical
+    for (let c = 0; c < cols; c++) {
+      ctx.beginPath();
+      for (let r = 0; r < rows; r++) {
+        const i = r * cols + c;
+        if (i >= pos.length) break;
+        r === 0 ? ctx.moveTo(pos[i].x, pos[i].y) : ctx.lineTo(pos[i].x, pos[i].y);
+      }
+      ctx.stroke();
+    }
+    // intersection dots
+    for (let i = 0; i < pos.length; i++) {
+      const p = pos[i];
+      const pulse = 0.5 + 0.5 * Math.sin(t * pts[i].sp + pts[i].ph);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 0.8 + pulse * 0.6, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(17,17,17,${0.06 + pulse * 0.07})`;
+      ctx.fill();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  frame();
+})();
+
+/* ═══════════════════════════════════════════════════
+   CURSOR
+═══════════════════════════════════════════════════ */
+const curEl = document.getElementById('cursor');
+let cx = -100, cy = -100;
+document.addEventListener('mousemove', e => {
+  cx = e.clientX; cy = e.clientY;
+  curEl.style.transform = `translate(${cx}px, ${cy}px)`;
+});
+document.addEventListener('mouseover', e => {
+  const over = !!e.target.closest('button, .opt-item, .ig-cell, .field-chip, .principle-item, .of-row');
+  document.body.classList.toggle('hovering', over);
+});
+document.addEventListener('mousedown', () => document.body.classList.add('clicking'));
+document.addEventListener('mouseup',   () => document.body.classList.remove('clicking'));
+
+/* ═══════════════════════════════════════════════════
+   SOUND (off by default — Rams hated unnecessary noise)
+═══════════════════════════════════════════════════ */
+let sndOn = false, actx;
+function ctx_() {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  return actx;
+}
+function beep(f, t = 'sine', d = 0.09, v = 0.05) {
+  if (!sndOn) return;
+  try {
+    const c = ctx_(), o = c.createOscillator(), g = c.createGain();
+    o.connect(g); g.connect(c.destination);
+    o.type = t; o.frequency.value = f;
+    g.gain.setValueAtTime(v, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + d);
+    o.start(); o.stop(c.currentTime + d);
+  } catch (e) {}
+}
+function sClick() { beep(700, 'sine', 0.08, 0.05); }
+function sNext()  { beep(880, 'sine', 0.10, 0.05); }
+function sWin()   { [440, 550, 660, 880].forEach((f, i) => setTimeout(() => beep(f, 'sine', 0.14, 0.05), i * 90)); }
+
+document.getElementById('sndBtn').addEventListener('click', () => {
+  sndOn = !sndOn;
+  document.getElementById('sndBtn').textContent = sndOn ? 'Sound on' : 'Sound off';
+  if (sndOn) { try { ctx_().resume(); } catch (e) {} }
+});
+
+/* ═══════════════════════════════════════════════════
+   PARTICLES — monochrome dots only
+═══════════════════════════════════════════════════ */
+function spark(x, y) {
+  for (let i = 0; i < 6; i++) {
+    const p = document.createElement('div');
+    p.className = 'px';
+    const sz = Math.random() * 4 + 1;
+    const ang = (Math.PI * 2 * i) / 6 + Math.random() * 0.5;
+    const d = 18 + Math.random() * 30;
+    p.style.cssText = `width:${sz}px;height:${sz}px;background:var(--ink);left:${x}px;top:${y}px;--tx:${Math.cos(ang)*d}px;--ty:${Math.sin(ang)*d}px;`;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 600);
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════ */
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+/* ═══════════════════════════════════════════════════
+   ROUTER
+═══════════════════════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  window.scrollTo(0, 0);
+}
+
+/* ═══════════════════════════════════════════════════
+   QUESTION DATA
+═══════════════════════════════════════════════════ */
+const DIMS = [
+  { id: 'd0', range: [0,  4] },
+  { id: 'd1', range: [5,  9] },
+  { id: 'd2', range: [10,14] },
+  { id: 'd3', range: [15,19] },
+  { id: 'd4', range: [20,24] },
+];
+
+const Q = [
+  /* 01 */ { sec:'Perceptual Style', type:'choice', text:'You are walking through a city. What do you notice first?', sub:'Reveals your dominant perceptual channel — how you naturally scan the world.', opts:[
+    {lbl:'Colours & visual contrasts',    desc:'The palette of walls, signage, light and shadow catches your eye.',val:{graphic:3,illustration:2,brand:2}},
+    {lbl:'Shapes, lines & structures',    desc:'You scan geometry — how buildings meet, how spaces divide.',     val:{architecture:3,industrial:2,interior:2}},
+    {lbl:'How people move & interact',    desc:'You observe flows, behaviour, friction points in the crowd.',    val:{ux:3,service:2,game:1}},
+    {lbl:'Typography & written language', desc:'Signs, fonts, messages — text and type draw your gaze everywhere.',val:{typography:3,graphic:2,brand:1}},
+  ]},
+  /* 02 */ { sec:'Perceptual Style', type:'igrid', multi:true, text:'Which visual problems bother you most?', sub:'Select all that apply — maps your perceptual sensitivity.', opts:[
+    {g:'▪', lbl:'Bad alignment',     val:{typography:2,graphic:2,brand:1}},
+    {g:'◈', lbl:'Clashing colours',  val:{graphic:3,fashion:2,brand:2}},
+    {g:'≡', lbl:'Poor readability',  val:{typography:3,ux:2,graphic:1}},
+    {g:'⊡', lbl:'Wrong proportions', val:{architecture:3,industrial:2,interior:2}},
+    {g:'↔', lbl:'Confusing UX flow', val:{ux:3,service:2,game:1}},
+    {g:'◎', lbl:'Bad lighting mood', val:{interior:3,motion:2,fashion:1}},
+  ]},
+  /* 03 */ { sec:'Perceptual Style', type:'choice', text:'When you close your eyes and think "beauty," what appears?', sub:'Your instinctive image reveals your aesthetic archetype.', opts:[
+    {lbl:'Organic & natural forms',   desc:'Textures, living shapes, nature-inspired harmony.',val:{industrial:2,interior:2,fashion:2,illustration:1}},
+    {lbl:'Mathematical perfection',   desc:'Grids, ratios, geometric precision, systems.',     val:{typography:2,graphic:2,architecture:3}},
+    {lbl:'Movement & transformation', desc:'Things in motion, stories unfolding, change.',     val:{motion:3,game:2,fashion:1}},
+    {lbl:'Problems elegantly solved', desc:'When something works so well it feels inevitable.',val:{ux:3,industrial:2,service:2}},
+  ]},
+  /* 04 */ { sec:'Perceptual Style', type:'slider', text:'How central is colour to your creative identity?', sub:'Position the slider — there is no correct answer.', labs:['Colour is decoration','Colour is the message'], vmap:v=>v>=7?{graphic:2,fashion:2,brand:2,illustration:1}:v>=4?{interior:1,ux:1}:{typography:2,architecture:1}},
+  /* 05 */ { sec:'Perceptual Style', type:'igrid', multi:false, text:'Which visual style resonates most deeply with you?', sub:'Trust your immediate reaction.', opts:[
+    {g:'□', lbl:'Minimalist', val:{typography:2,brand:2,ux:1}},
+    {g:'✦', lbl:'Maximalist', val:{fashion:3,illustration:2,game:1}},
+    {g:'▰', lbl:'Brutalist',  val:{graphic:2,architecture:2,typography:1}},
+    {g:'◌', lbl:'Organic',    val:{illustration:2,fashion:2,interior:2}},
+    {g:'⊕', lbl:'Functional', val:{industrial:3,ux:2,service:1}},
+    {g:'◬', lbl:'Futuristic', val:{motion:2,game:2,ux:2}},
+  ]},
+  /* 06 */ { sec:'Cognitive Style', type:'choice', text:'You receive a complex brief. What is your first instinct?', sub:'Your natural problem-solving architecture.', opts:[
+    {lbl:'Map the whole system first',      desc:'You think in flows and structures before touching aesthetics.',val:{ux:3,service:3,architecture:1}},
+    {lbl:'Sketch twenty ideas rapidly',     desc:'You generate through volume — diverge before converging.',    val:{illustration:2,graphic:2,motion:2,game:1}},
+    {lbl:'Research everything first',       desc:'Context, users, and constraints before creating anything.',   val:{service:2,ux:2,industrial:2,brand:1}},
+    {lbl:'Find the one key constraint',     desc:'Identify the single thing that unlocks the whole problem.',   val:{industrial:3,brand:2,typography:1}},
+  ]},
+  /* 07 */ { sec:'Cognitive Style', type:'choice', text:'How do you prefer to work?', sub:'Your work rhythm maps you to collaborative or solitary fields.', opts:[
+    {lbl:'Deep solo focus',            desc:'Hours in the zone, crafting alone.',                val:{illustration:3,typography:2,motion:2}},
+    {lbl:'Collaborative ideation',     desc:'Energy comes from team brainstorming.',             val:{service:3,ux:2,brand:1}},
+    {lbl:'Iterating with users',       desc:'Test, learn, refine in continuous cycles.',         val:{ux:3,industrial:2,game:2}},
+    {lbl:'Directing & orchestrating',  desc:'Leading creative vision across a team.',            val:{brand:3,architecture:2,fashion:1}},
+  ]},
+  /* 08 */ { sec:'Cognitive Style', type:'choice', text:'When you learn something new, you prefer…', sub:'Learning style correlates strongly with design discipline.', opts:[
+    {lbl:'Reading & theory first',   desc:'Conceptual frameworks before anything else.',val:{typography:2,service:2,brand:2}},
+    {lbl:'Making & experimenting',   desc:'Learn by doing, then reflect.',              val:{industrial:3,ux:2,game:2}},
+    {lbl:'Watching & analysing',     desc:'Observe experts, then emulate.',             val:{motion:3,fashion:2,illustration:1}},
+    {lbl:'Discussing & teaching',    desc:'Ideas solidify through conversation.',       val:{service:3,brand:2,ux:1}},
+  ]},
+  /* 09 */ { sec:'Cognitive Style', type:'slider', text:'How do you relate to creative constraints?', sub:'Constraint tolerance predicts field success better than raw talent.', labs:['Need total freedom','Constraints liberate me'], vmap:v=>v>=7?{brand:2,typography:2,industrial:2,architecture:1}:v>=4?{graphic:1,ux:1}:{illustration:2,motion:2,fashion:1}},
+  /* 10 */ { sec:'Cognitive Style', type:'choice', text:'Which design phase excites you most?', sub:'The phase you love reveals where your creative energy lives.', opts:[
+    {lbl:'Research & discovery',     desc:'Finding insights no one else saw.',                  val:{ux:3,service:3,industrial:1}},
+    {lbl:'Conceptual ideation',      desc:'Generating wild, unexpected possibilities.',          val:{brand:3,fashion:2,game:2}},
+    {lbl:'Visual refinement',        desc:'Perfecting every proportion and detail.',             val:{graphic:3,typography:2,illustration:2}},
+    {lbl:'Launch & real-world impact',desc:'Seeing your work change how people live.',           val:{service:2,ux:2,architecture:2,brand:1}},
+  ]},
+  /* 11 */ { sec:'Creative Aptitude', type:'choice', text:'Which creative output feels most essentially yours?', sub:'Beyond capability — what do you most want to make?', opts:[
+    {lbl:'An app that makes life 10× easier',          desc:'Digital experiences and interactions that feel magical.',val:{ux:4,game:1}},
+    {lbl:'A garment that becomes a cultural moment',   desc:'Wearable art that expresses identity and stirs emotion.',val:{fashion:4}},
+    {lbl:'A building that reshapes a neighbourhood',   desc:'Physical form affecting thousands of lives for centuries.',val:{architecture:4,interior:1}},
+    {lbl:'A title sequence that redefines a film',     desc:'Motion, time, narrative, sound — design that moves.',   val:{motion:4,game:1}},
+  ]},
+  /* 12 */ { sec:'Creative Aptitude', type:'choice', text:'When you experience great design, where do you feel it?', sub:'Somatic response to design is a powerful predictor of your field.', opts:[
+    {lbl:'Emotionally — it moves you',        desc:'Makes you feel something profound and lasting.',         val:{illustration:3,brand:2,motion:2,fashion:1}},
+    {lbl:'Intellectually — you analyse it',   desc:'You understand precisely how and why it works.',         val:{typography:3,service:2,ux:2}},
+    {lbl:'Physically — you want to touch it', desc:'You want to use it, inhabit it, hold it.',               val:{industrial:3,interior:2,architecture:2}},
+    {lbl:'Culturally — you read its context', desc:'You see references, meaning, and social position.',      val:{graphic:2,brand:3,fashion:2}},
+  ]},
+  /* 13 */ { sec:'Creative Aptitude', type:'slider', text:'How important is it that your design work is useful?', sub:'The tension between utility and expression defines design fields.', labs:['Pure art & expression','Pure function & utility'], vmap:v=>v>=8?{industrial:3,ux:2,service:2}:v<=3?{illustration:3,fashion:2,motion:1}:{graphic:2,brand:2,architecture:1,interior:1}},
+  /* 14 */ { sec:'Creative Aptitude', type:'choice', text:'You get to collaborate with one expert. Who?', sub:'Your ideal collaborator reveals the ecosystem where your design lives.', opts:[
+    {lbl:'Materials scientist',       desc:'Exploring new physical mediums and manufacturing methods.',val:{industrial:4,fashion:1,architecture:1}},
+    {lbl:'Behavioural psychologist',  desc:'Understanding how humans think, feel, and decide.',      val:{ux:3,service:3,game:1}},
+    {lbl:'Musician or sound designer',desc:'Merging visual and sonic expression into one.',          val:{motion:3,game:3,brand:1}},
+    {lbl:'Cultural historian',        desc:'Anchoring design in deep time and layered meaning.',     val:{graphic:2,typography:2,brand:2,fashion:1}},
+  ]},
+  /* 15 */ { sec:'Creative Aptitude', type:'choice', text:'What would your design manifesto say?', sub:'Your creative philosophy determines your tribe.', opts:[
+    {lbl:'"Design is political. Everything takes a stance."',      desc:'Design as cultural resistance and social force.',     val:{graphic:3,brand:2,fashion:1}},
+    {lbl:'"Good design is invisible. If noticed, it has failed."', desc:'The highest form of design removes itself from view.',val:{ux:4,industrial:2,service:1}},
+    {lbl:'"Design without a user is decoration."',                 desc:'Human-centred, empathetic, grounded in reality.',    val:{service:3,ux:2,interior:1}},
+    {lbl:'"Design must make the world more beautiful."',           desc:'Aesthetics as a fundamental human need.',            val:{illustration:3,fashion:2,typography:2,motion:1}},
+  ]},
+  /* 16 */ { sec:'Personality Profile', type:'choice', text:'Total creative freedom on a project. Your honest response:', sub:'Autonomy response maps to specific design field temperaments.', opts:[
+    {lbl:'Energised and excited',      desc:'Unconstrained freedom is where you come alive.',         val:{illustration:3,motion:2,fashion:2}},
+    {lbl:'Focused and strategic',      desc:'You immediately begin structuring the opportunity.',     val:{brand:3,architecture:2,service:1}},
+    {lbl:'Curious and research-driven',desc:'You need to understand the space before diving in.',    val:{ux:2,service:2,industrial:2}},
+    {lbl:'Mildly overwhelmed',         desc:'You work best when structure and direction exist.',      val:{typography:2,graphic:2,game:1}},
+  ]},
+  /* 17 */ { sec:'Personality Profile', type:'slider', text:'Timelessness versus contemporary relevance.', sub:'Temporal orientation significantly predicts your design field.', labs:['Timeless & enduring','Always cutting-edge'], vmap:v=>v>=8?{fashion:3,motion:2,game:2}:v<=3?{typography:3,architecture:2,brand:1}:{graphic:2,illustration:1,interior:1}},
+  /* 18 */ { sec:'Personality Profile', type:'choice', text:'Your relationship with technology in creative work:', sub:'Tech orientation shapes which fields will feel natural.', opts:[
+    {lbl:'I live inside digital tools',              desc:'Software, code, and digital systems are home.',    val:{ux:3,motion:2,game:3}},
+    {lbl:'I prefer hands and physical materials',    desc:'Physical making, craft, and tangible media.',      val:{industrial:3,fashion:2,illustration:2}},
+    {lbl:'I balance digital and physical equally',   desc:'Both are tools — neither defines my identity.',    val:{brand:2,interior:2,architecture:2}},
+    {lbl:'Technology should serve people, no more',  desc:'You use it only when it is the right tool.',      val:{service:3,ux:2,graphic:1}},
+  ]},
+  /* 19 */ { sec:'Personality Profile', type:'choice', text:'Your work receives harsh criticism. Your real reaction:', sub:'Feedback resilience is a core professional design competency.', opts:[
+    {lbl:'Initially defensive, then reflective',desc:'You process externally before integrating feedback.',val:{illustration:2,fashion:2,motion:1}},
+    {lbl:'Note-taking immediately',             desc:'Every critique is data to improve the work.',       val:{ux:3,service:2,industrial:2}},
+    {lbl:'Open debate of the reasoning',        desc:'You push back firmly if you disagree.',             val:{brand:2,graphic:2,architecture:1}},
+    {lbl:'Immediate urge to iterate',           desc:'Critique is fuel — you redesign in your mind.',     val:{game:3,ux:2,typography:1}},
+  ]},
+  /* 20 */ { sec:'Personality Profile', type:'choice', text:'What most excites you about a design career?', sub:'Your motivational core is the clearest signal of long-term fit.', opts:[
+    {lbl:'Shaping culture and society',         desc:'Design as a lever for meaningful change at scale.',   val:{graphic:2,brand:3,fashion:2,architecture:1}},
+    {lbl:'Solving unprecedented problems',      desc:'The intellectual challenge of truly novel problems.',  val:{ux:3,service:3,industrial:2}},
+    {lbl:'Making things of extraordinary beauty',desc:'Craft, mastery, and aesthetic excellence as a life pursuit.',val:{illustration:3,typography:2,motion:2,fashion:1}},
+    {lbl:'Building systems that outlast you',   desc:'Creating enduring things that scale beyond any individual.',val:{architecture:3,service:2,brand:2}},
+  ]},
+  /* 21 */ { sec:'Technical Aptitude', type:'choice', text:'Which tool ecosystem excites you most to master?', sub:'Tool affinity predicts the practical environment where you will thrive.', opts:[
+    {lbl:'After Effects, Cinema 4D, Blender',desc:'Motion graphics, 3D modelling, animation.',     val:{motion:4,game:2}},
+    {lbl:'Figma, ProtoPie, Framer',          desc:'UI systems, prototyping, interaction design.',   val:{ux:4,game:1}},
+    {lbl:'Sewing machines, draping, pattern tools',desc:'Physical construction, textiles, wearables.',val:{fashion:4,industrial:1}},
+    {lbl:'AutoCAD, Rhino, Revit',            desc:'Technical drawing, 3D modelling, construction.',val:{architecture:4,industrial:2,interior:2}},
+  ]},
+  /* 22 */ { sec:'Technical Aptitude', type:'slider', text:'Comfort level with mathematics and technical precision:', sub:'Technical tolerance separates design fields significantly in practice.', labs:['Prefer to avoid maths','Embrace full precision'], vmap:v=>v>=8?{architecture:3,industrial:3,typography:2}:v<=3?{illustration:2,fashion:2,motion:1}:{ux:2,graphic:1,interior:1}},
+  /* 23 */ { sec:'Technical Aptitude', type:'choice', text:'Your ideal studio environment would be:', sub:'Physical space preference reveals your material relationship.', opts:[
+    {lbl:'Dual-monitor digital workstation',      desc:'Screen-based work, design tools, controlled light.',val:{ux:3,motion:2,game:3,typography:1}},
+    {lbl:'Workshop with materials and tools',     desc:'Clay, metal, wood, fabric — making real things.',   val:{industrial:4,fashion:2}},
+    {lbl:'Archive desk with reference library',   desc:'Books, type specimens, flat files, printed matter.', val:{graphic:3,typography:3,brand:1}},
+    {lbl:'Open plan studio with natural light',   desc:'Space to draw, model, pin up, and think large.',    val:{architecture:3,interior:2,illustration:2}},
+  ]},
+  /* 24 */ { sec:'Technical Aptitude', type:'choice', text:'If you could master only one design dimension completely:', sub:'Forced ranking reveals your deepest technical identity.', opts:[
+    {lbl:'Time & movement',    desc:'Animating, sequencing, temporal storytelling.', val:{motion:4,game:2}},
+    {lbl:'Space & volume',     desc:'3D form, materiality, physical presence.',      val:{architecture:3,interior:3,industrial:2}},
+    {lbl:'Systems & interaction',desc:'Connections, flows, states, and logic.',     val:{ux:4,service:2,game:1}},
+    {lbl:'Surface & image',    desc:'Colour, composition, and visual language.',     val:{graphic:3,illustration:3,typography:2,brand:1}},
+  ]},
+  /* 25 */ { sec:'Technical Aptitude', type:'choice', text:'Your graduation project would be:', sub:'The integrative question — what kind of designer will you become?', opts:[
+    {lbl:'A public space redesign that transforms a neighbourhood',desc:'Physical, social, civic — design at the largest human scale.',val:{architecture:3,interior:2,service:2}},
+    {lbl:'A game world with its own visual language',              desc:'World-building, narrative design, interactive systems.',     val:{game:4,illustration:2,motion:1}},
+    {lbl:'A brand identity for a meaningful social cause',         desc:'Visual identity, messaging, design as activism.',           val:{brand:4,graphic:2,typography:1}},
+    {lbl:'A wearable product that augments human ability',         desc:'Form, function, materials, ergonomics — human-object harmony.',val:{industrial:4,fashion:1,ux:1}},
+  ]},
+];
+
+/* ═══════════════════════════════════════════════════
+   FIELD DATA
+═══════════════════════════════════════════════════ */
+const F = {
+  ux:           { name:'UX / UI Design',           desc:'You are wired to make digital experiences feel effortless and human. You combine empathy, systems thinking, and visual craft to design interfaces that solve real problems. Your future lies in product design, interaction design, and UX research at leading technology organisations.',traits:['Empathetic','Systematic','Iterative','User-obsessed','Logical'],skills:{visual:70,technical:80,empathy:95,systems:90,culture:60}},
+  graphic:      { name:'Graphic Design',            desc:'Visual communication is your superpower. You instinctively know how to organise information into images that feel right — layouts that breathe, compositions that compel, ideas made instantly visible. Your future: studios, agencies, in-house creative teams worldwide.',traits:['Visual','Conceptual','Craft-focused','Culturally aware','Detail-obsessed'],skills:{visual:95,technical:65,empathy:70,systems:75,culture:80}},
+  brand:        { name:'Brand Identity Design',     desc:'You think at the intersection of strategy and aesthetics — creating visual systems that carry meaning, build trust, and stand the test of time. Brand designers shape how the world perceives organisations, products, and ideas at scale.',traits:['Strategic','Conceptual','Systems-thinker','Cultural','Rigorous'],skills:{visual:85,technical:60,empathy:75,systems:85,culture:90}},
+  motion:       { name:'Motion Design',             desc:'Time is your canvas. You think in sequences, transitions, and the rhythm of visual storytelling. Motion designers bring static visuals to life — creating the kinetic language of film, broadcast, interfaces, and digital content.',traits:['Temporal','Rhythmic','Technical','Narrative','Detail-oriented'],skills:{visual:85,technical:80,empathy:65,systems:75,culture:75}},
+  industrial:   { name:'Industrial Design',         desc:'You design the objects of everyday life — products that humans touch, use, and rely on. The perfect synthesis of engineering precision and aesthetic sensitivity. Industrial designers shape our material world from furniture to medical devices.',traits:['Material-minded','Ergonomic','Problem-solver','Technical','Precise'],skills:{visual:75,technical:90,empathy:80,systems:70,culture:65}},
+  fashion:      { name:'Fashion Design',            desc:'You design wearable culture. Fashion is the most intimate design discipline — clothes are identities, statements, art that moves with the body. From haute couture to streetwear, fashion designers shape how humanity presents itself to the world.',traits:['Cultural','Trend-sensitive','Craft-obsessed','Expressive','Theatrical'],skills:{visual:90,technical:70,empathy:75,systems:60,culture:95}},
+  interior:     { name:'Interior Design',           desc:'You transform spaces into experiences. Interior designers curate environments that affect mood, productivity, and wellbeing at a deeply psychological level. From homes to hospitals, you shape the spaces where life happens.',traits:['Spatial','Atmospheric','Material','Psychological','Holistic'],skills:{visual:80,technical:75,empathy:85,systems:70,culture:75}},
+  architecture: { name:'Architecture',              desc:'You design the built world. Architecture is the grandest design discipline — buildings last centuries, shape neighbourhoods, and affect thousands daily. Architects synthesise art, engineering, society, and sustainability into physical form.',traits:['Spatial','Systems-thinker','Technical','Cultural','Long-term'],skills:{visual:80,technical:95,empathy:70,systems:90,culture:85}},
+  typography:   { name:'Typography & Type Design',  desc:'You are obsessed with letterforms — the geometry, rhythm, and voice of written language. Type designers create the visual vocabulary every other designer uses. The most fundamental and most overlooked of all design disciplines.',traits:['Perfectionist','Historical','Analytical','Detail-obsessed','Linguistic'],skills:{visual:85,technical:80,empathy:65,systems:85,culture:90}},
+  illustration: { name:'Illustration',              desc:'You communicate through image-making — creating original visual worlds, characters, and narratives. Illustrators work across editorial, publishing, animation, and brand. Your unique visual voice is your most powerful professional asset.',traits:['Storyteller','World-builder','Individual voice','Craft','Imaginative'],skills:{visual:95,technical:60,empathy:80,systems:55,culture:80}},
+  game:         { name:'Game Design',               desc:'You design interactive worlds and systems that create joy, challenge, and meaning. Game design combines storytelling, visual design, audio, UX, psychology, and systems thinking into experiences that players fully inhabit.',traits:['Systems-thinker','World-builder','Player-empathetic','Technical','Playful'],skills:{visual:75,technical:85,empathy:80,systems:90,culture:75}},
+  service:      { name:'Service Design',            desc:'You design the invisible — the services, systems, and touchpoints shaping how people experience organisations. Service designers work at the highest strategic level, mapping journeys and making complex systems humane.',traits:['Systemic','Empathetic','Strategic','Collaborative','Change-maker'],skills:{visual:65,technical:70,empathy:95,systems:95,culture:80}},
+};
+
+const DIM_LABELS = {visual:'Visual Sensitivity',technical:'Technical Aptitude',empathy:'User Empathy',systems:'Systems Thinking',culture:'Cultural Intelligence'};
+
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+let cq = 0;
+let answers = new Array(Q.length).fill(null);
+let sliderVals = {};
+let scores = {};
+Object.keys(F).forEach(k => scores[k] = 0);
+
+/* ═══════════════════════════════════════════════════
+   PROGRESS + SIDEBAR
+═══════════════════════════════════════════════════ */
+function updateProgress() {
+  const pct = Math.round((cq / Q.length) * 100);
+  document.getElementById('pFill').style.width = pct + '%';
+  document.getElementById('pNum').textContent  = cq + ' / ' + Q.length;
+  DIMS.forEach((d, i) => {
+    const el = document.getElementById(d.id);
+    if (!el) return;
+    if (cq > d.range[1])      el.className = 'dim-item done';
+    else if (cq >= d.range[0]) el.className = 'dim-item active';
+    else                       el.className = 'dim-item';
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   RENDER QUESTION
+═══════════════════════════════════════════════════ */
+function renderQ() {
+  const q      = Q[cq];
+  const area   = document.getElementById('qArea');
+  const hasAns = answers[cq] !== null;
+  const isSl   = q.type === 'slider';
+  updateProgress();
+
+  area.style.opacity = '0';
+  setTimeout(() => {
+    area.innerHTML = `
+      <div class="q-inner">
+        <div class="q-eyebrow">
+          <span class="q-sec-label">${q.sec}</span>
+          <div class="q-rule"></div>
+          <span class="q-counter">${String(cq+1).padStart(2,'0')} / ${Q.length}</span>
+        </div>
+        <div class="q-text">${q.text}</div>
+        <div class="q-sub">${q.sub}</div>
+        ${buildOpts(q)}
+        <div class="q-nav">
+          <button class="btn-back" id="bBack" ${cq===0?'style="visibility:hidden"':''}>&#8592; Previous</button>
+          <button class="btn-next ${(hasAns || isSl) ? 'on' : ''}" id="bNext">
+            <span class="btn-next-label">${cq === Q.length-1 ? 'View Results' : 'Continue'}</span>
+            <span class="btn-next-arrow">&#8594;</span>
+          </button>
+        </div>
+      </div>`;
+    area.style.opacity = '1';
+
+    // Restore slider
+    if (isSl) {
+      const sv  = sliderVals[cq] !== undefined ? sliderVals[cq] : 5;
+      const inp = document.getElementById('slInp');
+      inp.value = sv;
+      document.getElementById('slVal').textContent = sv;
+      inp.addEventListener('input', e => {
+        const v = parseInt(e.target.value);
+        document.getElementById('slVal').textContent = v;
+        sliderVals[cq] = v; answers[cq] = v;
+        document.getElementById('bNext').classList.add('on');
+      });
+    }
+
+    // Restore selections
+    if (answers[cq] !== null) {
+      const sel = Array.isArray(answers[cq]) ? answers[cq] : [answers[cq]];
+      sel.forEach(i => {
+        const el = area.querySelector('[data-i="'+i+'"]');
+        if (el) el.classList.add('sel');
+      });
+    }
+
+    // Option clicks
+    area.querySelectorAll('.opt-item, .ig-cell').forEach(el => {
+      el.addEventListener('click', e => onOpt(parseInt(el.dataset.i), q.type==='igrid' && !!q.multi, e));
+    });
+
+    document.getElementById('bBack').addEventListener('click', () => { if(cq>0){cq--;renderQ();} });
+    document.getElementById('bNext').addEventListener('click', onNext);
+  }, 160);
+}
+
+function buildOpts(q) {
+  if (q.type === 'choice') {
+    const keys = ['A','B','C','D'];
+    return `<div class="opt-list">
+      ${q.opts.map((o,i) => `
+        <div class="opt-item" data-i="${i}">
+          <span class="opt-key">${keys[i]}</span>
+          <div class="opt-body">
+            <div class="opt-label">${o.lbl}</div>
+            <div class="opt-desc">${o.desc}</div>
+          </div>
+          <div class="opt-box"></div>
+        </div>`).join('')}
+    </div>`;
+  }
+  if (q.type === 'igrid') {
+    return `<div class="igrid">
+      ${q.opts.map((o,i) => `
+        <div class="ig-cell" data-i="${i}">
+          <span class="ig-glyph">${o.g}</span>
+          <span class="ig-label">${o.lbl}</span>
+          <span class="ig-dot"></span>
+        </div>`).join('')}
+    </div>`;
+  }
+  if (q.type === 'slider') {
+    return `<div class="sl-block">
+      <div class="sl-labels">
+        <span>${q.labs[0]}</span>
+        <span>${q.labs[1]}</span>
+      </div>
+      <input type="range" id="slInp" min="1" max="10" value="5">
+      <div class="sl-readout">
+        <span class="sl-value" id="slVal">5</span>
+        <span class="sl-max">/ 10</span>
+      </div>
+    </div>`;
+  }
+  return '';
+}
+
+/* ═══════════════════════════════════════════════════
+   OPTION INTERACTION
+═══════════════════════════════════════════════════ */
+function onOpt(idx, multi, e) {
+  sClick(); spark(e.clientX, e.clientY);
+  const area = document.getElementById('qArea');
+  if (multi) {
+    if (!Array.isArray(answers[cq])) answers[cq] = [];
+    const arr = answers[cq];
+    const pos = arr.indexOf(idx);
+    if (pos >= 0) { arr.splice(pos,1); area.querySelector('[data-i="'+idx+'"]').classList.remove('sel'); }
+    else          { arr.push(idx);     area.querySelector('[data-i="'+idx+'"]').classList.add('sel'); }
+    document.getElementById('bNext').classList.toggle('on', arr.length > 0);
+  } else {
+    area.querySelectorAll('.opt-item, .ig-cell').forEach(el => el.classList.remove('sel'));
+    answers[cq] = idx;
+    area.querySelector('[data-i="'+idx+'"]').classList.add('sel');
+    document.getElementById('bNext').classList.add('on');
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   NEXT + SCORE
+═══════════════════════════════════════════════════ */
+function onNext() {
+  if (answers[cq] === null) return;
+  scoreQ(cq); sNext();
+  if (cq >= Q.length - 1) startLoad();
+  else { cq++; renderQ(); }
+}
+
+function scoreQ(i) {
+  const q = Q[i], a = answers[i];
+  if (a === null) return;
+  if (q.type === 'slider') {
+    Object.entries(q.vmap(a)).forEach(([k,v]) => { scores[k] = (scores[k]||0)+v; });
+  } else if (q.type === 'igrid' && q.multi) {
+    (Array.isArray(a)?a:[a]).forEach(idx => {
+      if (q.opts[idx]) Object.entries(q.opts[idx].val).forEach(([k,v]) => { scores[k]=(scores[k]||0)+v; });
+    });
+  } else {
+    const idx = Array.isArray(a) ? a[0] : a;
+    if (q.opts[idx]) Object.entries(q.opts[idx].val).forEach(([k,v]) => { scores[k]=(scores[k]||0)+v; });
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   LOADING
+═══════════════════════════════════════════════════ */
+function startLoad() {
+  showScreen('s-load');
+  const fill = document.getElementById('lFill');
+  let prog = 0;
+  for (let i = 0; i < 6; i++) {
+    setTimeout(() => {
+      if (i > 0) { const p = document.getElementById('st'+(i-1)); p.classList.remove('act'); p.classList.add('done'); }
+      document.getElementById('st'+i).classList.add('act');
+    }, i * 680);
+  }
+  const iv = setInterval(() => {
+    prog = Math.min(prog + 1.5, 100);
+    fill.style.width = prog + '%';
+    if (prog >= 100) clearInterval(iv);
+  }, 65);
+  setTimeout(() => {
+    document.getElementById('st5').classList.remove('act');
+    document.getElementById('st5').classList.add('done');
+    sWin(); setTimeout(showResults, 650);
+  }, 6*680 + 500);
+}
+
+/* ═══════════════════════════════════════════════════
+   RESULTS
+═══════════════════════════════════════════════════ */
+function showResults() {
+  showScreen('s-res');
+  const sorted   = Object.entries(scores).sort((a,b) => b[1]-a[1]);
+  const topKey   = sorted[0][0];
+  const topScore = Math.max(sorted[0][1], 1);
+  const top      = F[topKey];
+  const pcts     = {};
+  sorted.forEach(([k,v]) => { pcts[k] = Math.max(28, Math.min(99, Math.round((v/topScore)*100))); });
+  pcts[topKey] = Math.max(pcts[topKey], 87);
+
+  document.getElementById('rName').textContent = top.name;
+  document.getElementById('rPct').textContent  = pcts[topKey] + '%';
+  document.getElementById('rDesc').textContent = top.desc;
+  document.getElementById('rTraits').innerHTML = top.traits.map(t => `<span class="trait-pill">${t}</span>`).join('');
+
+  // Bars
+  document.getElementById('barRows').innerHTML = Object.entries(top.skills).map(([k,v]) => `
+    <div class="bar-row">
+      <span class="bar-label">${DIM_LABELS[k]}</span>
+      <div class="bar-track"><div class="bar-fill" id="bf-${k}"></div></div>
+      <span class="bar-n">${v}</span>
+    </div>`).join('');
+  setTimeout(() => {
+    Object.entries(top.skills).forEach(([k,v]) => {
+      const el = document.getElementById('bf-'+k);
+      if (el) el.style.width = v + '%';
+    });
+  }, 350);
+
+  // Psych
+  const PI = [
+    { lbl:'Creative Archetype', val:arch(topKey) },
+    { lbl:'Cognitive Style',    val:cogn(topKey) },
+    { lbl:'Work Energy',        val:enrg(topKey) },
+    { lbl:'Design Impact',      val:impt(topKey) },
+  ];
+  document.getElementById('psychGrid').innerHTML = PI.map(p => `
+    <div class="psych-cell">
+      <div class="psych-label">${p.lbl}</div>
+      <div class="psych-val">${p.val}</div>
+    </div>`).join('');
+
+  // Other matches
+  document.getElementById('ofRows').innerHTML = sorted.slice(1,6).map(([k],i) => {
+    const f = F[k];
+    return `<div class="of-row">
+      <span class="of-idx">${i+2}</span>
+      <span>${f.name}</span>
+      <span class="of-pct">${pcts[k]}%</span>
+    </div>`;
+  }).join('');
+
+  window._res = { topKey, top, pcts, sorted };
+}
+
+function arch(k){return({ux:'The Empathist',graphic:'The Visualizer',brand:'The Strategist',motion:'The Animator',industrial:'The Maker',fashion:'The Stylist',interior:'The Space-maker',architecture:'The Builder',typography:'The Typophile',illustration:'The Storyteller',game:'The World-builder',service:'The Systems-thinker'})[k]||'The Creative';}
+function cogn(k){return({ux:'Divergent + Convergent',graphic:'Visual-Spatial',brand:'Strategic-Conceptual',motion:'Sequential-Temporal',industrial:'Spatial-Technical',fashion:'Cultural-Intuitive',interior:'Atmospheric',architecture:'Systemic-Spatial',typography:'Analytical-Aesthetic',illustration:'Imaginative-Narrative',game:'Systemic-Playful',service:'Holistic-Empathetic'})[k]||'Multi-modal';}
+function enrg(k){return({ux:'Collaborative flow',graphic:'Deep focus solo',brand:'Strategic sprints',motion:'Iterative loops',industrial:'Hands-on craft',fashion:'Cultural immersion',interior:'Spatial exploration',architecture:'Long-arc building',typography:'Obsessive refinement',illustration:'Creative isolation',game:'Playful iteration',service:'Human connection'})[k]||'Creative bursts';}
+function impt(k){return({ux:'Millions of daily touchpoints',graphic:'Visual culture at scale',brand:'Organisational perception',motion:'Emotional storytelling',industrial:'Products for generations',fashion:'Identity & culture',interior:'Daily lived experience',architecture:'The built world forever',typography:'All visual communication',illustration:'Stories & imagination',game:'Interactive joy',service:'Systemic human change'})[k]||'Creative impact';}
+
+/* ═══════════════════════════════════════════════════
+   PDF EXPORT
+═══════════════════════════════════════════════════ */
+function downloadPDF() {
+  if (!window._res) { showToast('Complete the assessment first.'); return; }
+  showToast('Generating report…');
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p','mm','a4');
+    const W=210, H=297;
+    const { topKey, top, pcts, sorted } = window._res;
+
+    // Paper background
+    doc.setFillColor(242,240,235); doc.rect(0,0,W,H,'F');
+    // Top rule
+    doc.setFillColor(17,17,17); doc.rect(0,0,W,3,'F');
+
+    // Wordmark
+    doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(100,100,90);
+    doc.text('DESIGNDNA — VOCATIONAL ASSESSMENT REPORT',20,18);
+    doc.text(new Date().toLocaleDateString('en-GB',{year:'numeric',month:'long',day:'numeric'}),W-20,18,{align:'right'});
+
+    // Rule
+    doc.setDrawColor(200,198,190); doc.setLineWidth(0.25); doc.line(20,24,W-20,24);
+
+    // Field name
+    doc.setFont('helvetica','normal'); doc.setFontSize(30); doc.setTextColor(17,17,17);
+    doc.text(top.name.toUpperCase(),20,56);
+
+    // Percentage — top right
+    doc.setFont('helvetica','normal'); doc.setFontSize(60); doc.setTextColor(17,17,17);
+    doc.text(pcts[topKey]+'%',W-20,62,{align:'right'});
+    doc.setFontSize(7); doc.setTextColor(120,120,110);
+    doc.text('COMPATIBILITY',W-20,69,{align:'right'});
+
+    // Rule
+    doc.line(20,76,W-20,76);
+
+    // Description
+    doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(60,60,55);
+    const dl = doc.splitTextToSize(top.desc, W-40);
+    doc.text(dl.slice(0,4),20,86);
+
+    // Traits
+    doc.setFontSize(7); doc.setTextColor(120,120,110); doc.text('TRAITS',20,112);
+    top.traits.forEach((t,i) => {
+      const x = 20+i*37;
+      doc.setDrawColor(200,198,190); doc.setLineWidth(0.25); doc.rect(x,115,34,7);
+      doc.setTextColor(60,60,55); doc.setFontSize(6.5);
+      doc.text(t.toUpperCase(),x+17,120,{align:'center'});
+    });
+
+    // Rule
+    doc.line(20,130,W-20,130);
+
+    // Dimension bars
+    doc.setFontSize(7); doc.setTextColor(120,120,110); doc.text('DIMENSION PROFILE',20,140);
+    Object.entries(top.skills).forEach(([k,v],i) => {
+      const y = 148+i*12;
+      doc.setFontSize(7); doc.setTextColor(80,80,75);
+      doc.text(DIM_LABELS[k].toUpperCase(),20,y+4);
+      doc.setFillColor(215,213,206); doc.rect(88,y,100,3,'F');
+      doc.setFillColor(17,17,17);   doc.rect(88,y,v,3,'F');
+      doc.setTextColor(120,120,110); doc.text(v+'',192,y+4,{align:'right'});
+    });
+
+    // Rule
+    doc.line(20,214,W-20,214);
+
+    // Psych grid
+    doc.setFontSize(7); doc.setTextColor(120,120,110); doc.text('PSYCHOMETRIC PROFILE',20,224);
+    [{lbl:'ARCHETYPE',val:arch(topKey)},{lbl:'COGNITIVE STYLE',val:cogn(topKey)},{lbl:'WORK ENERGY',val:enrg(topKey)},{lbl:'DESIGN IMPACT',val:impt(topKey)}].forEach((p,i) => {
+      const col=i%2, row=Math.floor(i/2), x=20+col*90, y=230+row*22;
+      doc.setDrawColor(200,198,190); doc.setLineWidth(0.25); doc.rect(x,y,84,16);
+      doc.setFontSize(6); doc.setTextColor(120,120,110); doc.text(p.lbl,x+4,y+7);
+      doc.setFontSize(8.5); doc.setTextColor(17,17,17); doc.text(p.val,x+4,y+13);
+    });
+
+    // Rule
+    doc.line(20,278,W-20,278);
+
+    // Other matches
+    doc.setFontSize(7); doc.setTextColor(120,120,110); doc.text('SECONDARY MATCHES',20,285);
+    sorted.slice(1,5).forEach(([k],i) => {
+      const f=F[k], x=20+i*46;
+      doc.setFontSize(7); doc.setTextColor(60,60,55);
+      doc.text('#'+(i+2)+' '+f.name.split(' ')[0].toUpperCase(),x+23,290,{align:'center'});
+      doc.setFontSize(7); doc.setTextColor(120,120,110);
+      doc.text(pcts[k]+'%',x+23,295,{align:'center'});
+    });
+
+    // Bottom rule + footer
+    doc.setFillColor(17,17,17); doc.rect(0,H-2,W,2,'F');
+    doc.setFontSize(6); doc.setTextColor(160,158,150);
+    doc.text('DesignDNA — Psychometric Design Vocational Assessment',W/2,H-5,{align:'center'});
+
+    doc.save('DesignDNA-Report.pdf');
+    setTimeout(() => { showToast('Report downloaded.'); sWin(); }, 400);
+  } catch(err) {
+    console.error(err); showToast('PDF error — see console.');
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   RESTART
+═══════════════════════════════════════════════════ */
+function restartQuiz() {
+  cq = 0;
+  answers    = new Array(Q.length).fill(null);
+  sliderVals = {};
+  Object.keys(F).forEach(k => scores[k] = 0);
+  window._res = null;
+  showScreen('s-land');
+}
+
+/* ═══════════════════════════════════════════════════
+   BOOT
+═══════════════════════════════════════════════════ */
+document.getElementById('startBtn').addEventListener('click', () => {
+  sNext(); showScreen('s-quiz'); renderQ();
+});
+document.getElementById('dlBtn').addEventListener('click', downloadPDF);
+document.getElementById('reBtn').addEventListener('click', restartQuiz);
+</script>
+</body>
+</html>
